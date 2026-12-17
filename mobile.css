@@ -25,4 +25,4 @@
 /* Equal card insets; taller previews retain their original width. */
 .product{padding:10px;min-height:134px;align-items:stretch}.product-preview{width:90px;height:112px;align-self:stretch}.product .details{min-height:112px}.product p{font-size:8px}.buy-area .primary{min-height:46px;height:46px;padding:10px 18px;line-height:26px}
 
-.purchase-bar .checkout-guidance{grid-column:1 / -1;margin:0;padding:7px 12px 0;font-size:11px;line-height:1.5;text-align:center;color:#454545}
+.purchase-bar .checkout-guidance{grid-column:1 / -1;margin:0;padding:7px 12px 0;font-size:11px;line-height:1.5;text-align:center;color:#737373;font-weight:400}
