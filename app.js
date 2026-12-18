@@ -1,26 +1,79 @@
 'use strict';
-const app=document.querySelector('#app'),KEY='sprig-preview-v6';
+const app=document.querySelector('#app');
+let link;
+try{link=sprigLinkContext(location.search);}catch(error){app.textContent=error.message;throw error;}
+const KEY='sprig-v7:'+JSON.stringify(link);
+let cloud;
+function captureMetadata(){return {TimeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||'',UserAgent:navigator.userAgent,BrowserLanguage:navigator.language,ScreenWidth:screen.width,ScreenHeight:screen.height,ViewportWidth:window.innerWidth,ViewportHeight:window.innerHeight,DevicePixelRatio:window.devicePixelRatio||1,MaxTouchPoints:navigator.maxTouchPoints||0};}
+
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function fresh(){const condition=crypto.getRandomValues(new Uint32Array(1))[0]<2147483648?'compact':'spacious';let order=PRODUCTS.map(p=>p.sku);for(let i=order.length-1;i>0;i--){let j=Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*(i+1));[order[i],order[j]]=[order[j],order[i]];}return {page:0,tab:'Home',condition,order,selected:[],answers:{},startedAt:new Date().toISOString(),taskStart:null,MaxScrollDepth:0,DownScrollCount:0,UpScrollCount:0,events:[],source:'preview',version:6};}
+function fresh(){const condition=crypto.getRandomValues(new Uint32Array(1))[0]<2147483648?'compact':'spacious';let order=PRODUCTS.map(p=>p.sku);for(let i=order.length-1;i>0;i--){let j=Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*(i+1));[order[i],order[j]]=[order[j],order[i]];}return {responseId:crypto.randomUUID(),revision:0,link,metadata:captureMetadata(),page:0,tab:'Home',condition,order,selected:[],answers:{connectId:link.ParticipantId},startedAt:new Date().toISOString(),taskStart:null,MaxScrollDepth:0,DownScrollCount:0,UpScrollCount:0,events:[],source:link.Source,version:7};}
 let s;try{s=JSON.parse(sessionStorage.getItem(KEY))||fresh();}catch{s=fresh();}
-function save(){sessionStorage.setItem(KEY,JSON.stringify(s));}
+function localSave(){sessionStorage.setItem(KEY,JSON.stringify(s));}
+function cloudJob(){return {Record:sprigRecord(s,PRODUCTS),Events:sprigEvents(s),Revision:++s.revision};}
+function save(){
+  s.lastSavedAt=new Date().toISOString();
+  if(cloud&&s.page>0&&!s.finalAck&&!s.pendingFinal){const job=cloudJob();localSave();cloud.schedule(job);}else localSave();
+}
+async function finishSurvey(){
+  if(!s.pendingFinal){
+    s.completedAt=new Date().toISOString();
+    s.pendingFinal=cloudJob();
+    localSave();
+  }
+  const ack=await cloud.flush(s.pendingFinal);
+  s.finalAck=ack;s.pendingFinal=null;s.page=13;localSave();render();window.scrollTo(0,0);
+}
+
 const logo='<img class="logo" src="image/Logo.png" alt="Sprig">';
-function shell(title,body,button='Next'){app.innerHTML=`<section class="page"><div class="brandmark">${logo}</div>${title?`<h1>${title}</h1>`:''}<form>${body}<p class="error" role="alert" id="error"></p>${button?`<button class="primary">${button==='Enter Sprig'?'<strong>Enter Sprig</strong>':esc(button)}</button>`:''}</form></section>`;app.querySelector('form').oninput=e=>{if(e.target.name){s.answers[e.target.name]=e.target.type==='checkbox'||['invitationConfirmed','experienceUnderstood'].includes(e.target.name)?e.target.checked:e.target.value;try{save();}catch{app.querySelector('#error').textContent='Your answers could not be saved. Please check browser storage.';}}};app.querySelector('form').onsubmit=e=>{e.preventDefault();try{if(s.page===4)return;if(s.page===1&&!s.introExpanded){s.introExpanded=true;save();render();return;}if(s.page===1&&!s.answers.invitationConfirmed){app.querySelector('#error').textContent='Please read the shopping introduction and tap Okay, I got it. before continuing.';return;}if(s.page===5&&!s.answers.experienceUnderstood){app.querySelector('#error').textContent='Please select Okay, I got it. before continuing.';return;}if(s.page===3){if(!TASK_INFO.every((_,i)=>s.answers['taskInfo'+i]===true)){app.querySelector('#error').textContent='Please check all four boxes to confirm that you have read and understood the instructions.';return;}if(Date.now()-s.instructionsStart<15000){app.querySelector('#error').textContent='Please read the task instructions for at least 15 seconds before continuing.';return;}s.instructionsConfirmedAt=new Date().toISOString();}s.page++;if(s.page===4){s.taskStart=Date.now();s.tab='Home';}if(s.page===13)s.completedAt=new Date().toISOString();save();render();window.scrollTo(0,0);}catch{app.querySelector('#error').textContent='Could not save your answers. Please try again.';}};}
+function shell(title,body,button='Next'){
+ app.innerHTML=`<section class="page"><div class="brandmark">${logo}</div>${title?`<h1>${title}</h1>`:''}<form>${body}<p class="error" role="alert" id="error"></p>${button?`<button class="primary">${button==='Enter Sprig'?'<strong>Enter Sprig</strong>':esc(button)}</button>`:''}</form></section>`;
+ const form=app.querySelector('form');
+ if(s.pendingFinal){form.querySelectorAll('input,textarea,select').forEach(el=>el.disabled=true);app.querySelector('#error').textContent='Your submission still needs confirmation. Tap Retry submission to save it.';form.querySelector('button.primary').textContent='Retry submission';}
+ form.oninput=e=>{if(s.pendingFinal)return;if(e.target.name){s.answers[e.target.name]=e.target.type==='checkbox'||['invitationConfirmed','experienceUnderstood'].includes(e.target.name)?e.target.checked:e.target.value;try{save();}catch{app.querySelector('#error').textContent='Your answers could not be saved. Please check browser storage.';}}};
+ let busy=false;
+ form.onsubmit=async e=>{
+  e.preventDefault();if(busy)return;
+  try{
+   if(s.page===4)return;
+   if(s.page===0){if(!s.answers.connectId?.trim()){app.querySelector('#error').textContent='Please enter your Connect ID.';return;}s.answers.connectId=s.answers.connectId.trim();}
+   if(s.page===1&&!s.introExpanded){s.introExpanded=true;save();render();return;}
+   if(s.page===1&&!s.answers.invitationConfirmed){app.querySelector('#error').textContent='Please read the shopping introduction and tap Okay, I got it. before continuing.';return;}
+   if(s.page===5&&!s.answers.experienceUnderstood){app.querySelector('#error').textContent='Please select Okay, I got it. before continuing.';return;}
+   if(s.page===3){
+    if(!TASK_INFO.every((_,i)=>s.answers['taskInfo'+i]===true)){app.querySelector('#error').textContent='Please check all four boxes to confirm that you have read and understood the instructions.';return;}
+    if(Date.now()-s.instructionsStart<15000){app.querySelector('#error').textContent='Please read the task instructions for at least 15 seconds before continuing.';return;}
+    s.instructionsConfirmedAt=new Date().toISOString();
+   }
+   if(s.page===12){
+    busy=true;const button=form.querySelector('button.primary');button.disabled=true;button.textContent='Saving…';
+    form.querySelectorAll('input,textarea,select').forEach(el=>el.disabled=true);
+    try{await finishSurvey();}
+    catch(error){button.disabled=false;button.textContent='Retry submission';app.querySelector('#error').textContent='We could not confirm that your answers were saved. They remain on this device. Check your connection and tap Retry submission.';console.error('Study submission failed:',error.message);}
+    finally{busy=false;}
+    return;
+   }
+   s.page++;if(s.page===4){s.taskStart=Date.now();s.tab='Home';}
+   save();render();window.scrollTo(0,0);
+  }catch{app.querySelector('#error').textContent='Could not save your answers. Please try again.';}
+ };
+}
 function field(name,label,type='text',required=true){return `<div class="field"><label for="${name}">${emphasize(label)}${required?' <span class="required">*</span>':''}</label>${type==='textarea'?`<textarea id="${name}" name="${name}" ${required?'required':''} maxlength="5000">${esc(s.answers[name])}</textarea>`:`<input id="${name}" name="${name}" type="${type}" ${type==='number'?'min="0" step="1"':''} ${required?'required':''} value="${esc(s.answers[name])}">`}</div>`;}
 const emphasize=t=>esc(t).replace(/4 minutes|mobile devices?|Connect ID|\$200|Enter Sprig|Task Info|indoor plants?|Add to Cart|60 seconds|Checkout|\b30\b/g,m=>`<strong>${m}</strong>`);
 const taskInfoText=t=>emphasize(t).replace(/^(Selection|Checkout|Preferences|Note)\./,'<strong>$1.</strong>');
 const paragraphs=a=>a.map(p=>`<p>${emphasize(p)}</p>`).join('');
+function confirmationQuestion(prompt,name,label,checked,id=name){return `<fieldset class="question-card confirmation-card"><legend>${esc(prompt)} <span class="required" aria-hidden="true">*</span></legend><div class="question-body"><label class="acknowledgement-option"><input type="radio" required id="${id}" name="${name}" value="yes" ${checked?'checked':''}><span>${esc(label)}</span></label></div></fieldset>`;}
 function rating(q){return `<fieldset class="question-card"><legend>${esc(q.text)} <span class="required">*</span></legend><div class="question-body"><div class="anchors"><span>1 = ${esc(q.low)}</span><span>7 = ${esc(q.high)}</span></div><div class="scale">${Array.from({length:7},(_,i)=>`<label class="rating"><input type="radio" required name="${q.id}" value="${i+1}" ${String(s.answers[q.id])===String(i+1)?'checked':''}><span>${i+1}</span></label>`).join('')}</div></div></fieldset>`;}
 function render(){
  if(s.page===0)shell('General Instructions',paragraphs(['Thank you for participating in this survey!', 'The survey takes about 4 minutes to complete. Please complete it using your mobile device. Careless answers will mislead our research, so please read all the directions and questions carefully before you provide your answers. Please do NOT work on other things during the study.', 'If you are ready, enter your Connect ID below and tap Next to start.'])+field('connectId','Your Connect ID:'));
- else if(s.page===1){shell('Task Introduction',paragraphs(['This survey is from Sprig, a plant shopping store that is preparing to launch in the U.S. Sprig specializes in succulents, offering more than 1,000 varieties for customers to grow at home or in the workplace. With its local delivery service, customers can have their plants delivered quickly to their doorstep.'])+`<label class="acknowledgement-option"><input type="radio" id="confirm-sprig" name="sprigUnderstood" value="yes" ${s.introExpanded?'checked':''}><span>Okay, I understand that this survey is from Sprig, a plant shopping store.</span></label>`+(s.introExpanded?['Q14','Q13'].map(id=>rating(QUESTIONS.find(q=>q.id===id))).join('')+`<aside class="invitation-card">${paragraphs([INVITATION])}<label class="acknowledgement-option"><input type="radio" id="confirm-invitation" name="invitationConfirmed" value="yes" ${s.answers.invitationConfirmed?'checked':''}><span>Okay, I got it.</span></label></aside>`:''),s.introExpanded?'Next':null);app.querySelector('#confirm-sprig').onchange=()=>{if(!s.introExpanded){s.introExpanded=true;s.answers.sprigUnderstood='yes';save();render();}};if(s.introExpanded)app.querySelector('#confirm-invitation').onchange=()=>{s.answers.invitationConfirmed=true;save();app.querySelector('#error').textContent='';};}
+ else if(s.page===1){shell('Task Introduction',confirmationQuestion('This survey is from Sprig, a plant shopping store that is preparing to launch in the U.S. Sprig specializes in succulents, offering more than 1,000 varieties for customers to grow at home or in the workplace. With its local delivery service, customers can have their plants delivered quickly to their doorstep.','sprigUnderstood','Okay, I understand that this survey is from Sprig, a plant shopping store.',s.introExpanded,'confirm-sprig')+(s.introExpanded?['Q14','Q13'].map(id=>rating(QUESTIONS.find(q=>q.id===id))).join('')+confirmationQuestion(INVITATION,'invitationConfirmed','Okay, I got it.',s.answers.invitationConfirmed,'confirm-invitation'):''),s.introExpanded?'Next':null);app.querySelector('#confirm-sprig').onchange=()=>{if(!s.introExpanded){s.introExpanded=true;s.answers.sprigUnderstood='yes';save();render();}};if(s.introExpanded)app.querySelector('#confirm-invitation').onchange=()=>{s.answers.invitationConfirmed=true;save();app.querySelector('#error').textContent='';};}
  else if(s.page===2){s.page=3;save();render();return;}
  else if(s.page===3){if(!s.instructionsStart){s.instructionsStart=Date.now();save();}shell('Shopping Task',paragraphs(TASK_SCENARIO)+`<aside class="task-notes"><h2>Task Info</h2>${TASK_INFO.map((note,i)=>`<label class="consent"><input type="checkbox" name="taskInfo${i}" ${s.answers['taskInfo'+i]===true?'checked':''}><span>${taskInfoText(note)}</span></label>`).join('')}</aside>`+paragraphs(['If you agree to participate, please check all four boxes to confirm that you have read and understood the instructions. Then tap Enter Sprig to begin.']),'Enter Sprig');tick();}
  else if(s.page===4)shop();
- else if(s.page===5)shell('Experience Survey',paragraphs(['In this section, we would like to learn about your shopping experience on Sprig and how you feel afterward. Please read each question carefully and respond honestly.'])+`<label class="acknowledgement-option"><input type="radio" name="experienceUnderstood" value="yes" required ${s.answers.experienceUnderstood?'checked':''}><span>Okay, I got it.</span></label>`,'Next');
- else if(s.page>=6&&s.page<=11){const groups=[['Q2','Q3','Q4'],['Q5','Q6','Q7'],['unselected_thoughts_v4','unselected_comparison_v4'],['fullness_1','fullness_2','fullness_3'],['possessions_1','possessions_2','possessions_3','possessions_4','possessions_5'],['visual_crowding_v2','visual_pleasing_v2','visual_blurry_v2']];const pre=s.page===6?'Thinking about your shopping experience on Sprig, please indicate how much you agree with the following statements.':(s.page===9||s.page===10)?'Please indicate the extent to which you agree with the following statements based on how you feel right now.':'';shell('Experience Survey',(s.page===11?'<h2 class="survey-section-title">About Sprig’s Visual Design</h2>':'')+(pre?`<p class="survey-copy">${esc(pre)}</p>`:'')+groups[s.page-6].map(id=>rating(QUESTIONS.find(q=>q.id===id))).join(''));}
+ else if(s.page===5)shell('Experience Survey',confirmationQuestion('In this section, we would like to learn about your shopping experience on Sprig and how you feel afterward. Please read each question carefully and respond honestly.','experienceUnderstood','Okay, I got it.',s.answers.experienceUnderstood),'Next');
+ else if(s.page>=6&&s.page<=11){const groups=[['Q2','Q3','Q4'],['Q5','Q6','Q7'],['unselected_thoughts_v4','unselected_comparison_v4'],['fullness_1','fullness_2','fullness_3'],['possessions_1','possessions_2','possessions_3','possessions_4','possessions_5'],['visual_crowding_v2','visual_pleasing_v2','visual_blurry_v2']];const pre=s.page===6?'Thinking about your shopping experience on Sprig, please indicate how much you agree with the following statements.':(s.page===9||s.page===10)?'Please indicate the extent to which you agree with the following statements based on how you feel right now.':'';shell(s.page===11?'About Sprig’s Visual Design':'Experience Survey',(pre?`<p class="survey-copy">${esc(pre)}</p>`:'')+groups[s.page-6].map(id=>rating(QUESTIONS.find(q=>q.id===id))).join(''));}
  else if(s.page===12)shell('About You',`<fieldset class="question-card"><legend>What is your gender? <span class="required">*</span></legend><div class="question-body radio-options">${['Male','Female','Nonbinary/Other','I prefer not to answer'].map((g,i)=>`<label><input type="radio" name="gender" value="${i+1}" required ${s.answers.gender==i+1?'checked':''}>${g}</label>`).join('')}</div></fieldset>`+field('age','What is your age?','number')+field('income','What is your average monthly income before taxes (in $)?','number')+field('feedback','Do you have any feedback about Sprig, or did you encounter any issues?','textarea',false),'Finish');
- else{app.innerHTML=`<section class="page completion"><div class="brandmark">${logo}</div><h1>Thank you!</h1><p>You have completed the survey. Thank you for your participation.</p><p>Your completion code:</p><button type="button" class="primary code" id="copy-code" aria-label="Copy completion code A992F91650">A992F91650 — tap to copy</button><p class="copy-status" id="copy-status" role="status"></p></section>`;app.querySelector('#copy-code').onclick=async()=>{const status=app.querySelector('#copy-status');try{await navigator.clipboard.writeText('A992F91650');status.textContent='Code copied!';}catch{const input=document.createElement('textarea');input.value='A992F91650';document.body.append(input);input.select();const copied=document.execCommand('copy');input.remove();status.textContent=copied?'Code copied!':'Please copy this code: A992F91650';}};}
+ else{if(!s.finalAck?.Finished){s.page=12;localSave();render();return;}app.innerHTML=`<section class="page completion"><div class="brandmark">${logo}</div><h1>Thank you!</h1><p>You have completed the survey. Thank you for your participation.</p><p>Your completion code:</p><button type="button" class="primary code" id="copy-code" aria-label="Copy completion code A992F91650">A992F91650</button><p class="copy-hint">Tap to Copy</p><p class="copy-status" id="copy-status" role="status"></p></section>`;app.querySelector('#copy-code').onclick=async()=>{const status=app.querySelector('#copy-status');try{await navigator.clipboard.writeText('A992F91650');status.textContent='Code copied!';}catch{const input=document.createElement('textarea');input.value='A992F91650';document.body.append(input);input.select();const copied=document.execCommand('copy');input.remove();status.textContent=copied?'Code copied!':'Please copy this code: A992F91650';}};}
 
 }
 let query='',cartOpen=false;
@@ -45,5 +98,8 @@ function tick(){if(s.page===3){const remaining=Math.max(0,Math.ceil((15000-(Date
 const scrollTracker=new SprigScrollTracker({state:()=>s,persist:save,root:()=>document.scrollingElement||document.documentElement,allowed:()=>s.page===4&&!cartOpen&&!query&&!document.hidden&&!app.querySelector('#task-dialog')?.open&&(!window.visualViewport||Math.abs(window.visualViewport.scale-1)<0.01)});
 scrollTracker.bind();
 // Researcher export; no additional controls or messages are shown to participants.
-window.sprigExportData=()=>{scrollTracker.flush();return JSON.parse(JSON.stringify(s));};
+window.sprigExportData=()=>{scrollTracker.flush();return {...sprigRecord(s,PRODUCTS),Events:sprigEvents(s)};};
+cloud=new SprigCloud({config:SPRIG_SUPABASE,storage:sessionStorage,storageKey:KEY+':auth'});
+window.addEventListener('online',()=>{if(!s.pendingFinal&&!s.finalAck)cloud.drain().catch(()=>{});});
+setInterval(()=>{if(!s.pendingFinal&&!s.finalAck&&cloud.pending)cloud.drain().catch(()=>{});},10000);
 save();render();setInterval(tick,500);
