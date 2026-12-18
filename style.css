@@ -732,24 +732,58 @@ dialog .primary {
 
 /* All images must decode before shopping and its timer begin. */
 .shopping-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   min-height: 100dvh;
   padding: 32px 24px;
+  background: radial-gradient(ellipse at top, #edf3e7, #fafbf7 70%);
   text-align: center;
 }
+.loading-card {
+  width: 100%;
+  max-width: 360px;
+  overflow: hidden;
+  border: 1px solid #dce5d5;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 12px 36px #21452f0e;
+}
+.loading-brand {
+  padding: 20px 24px;
+  border-bottom: 1px solid #e3eadc;
+  background: #f1f5ed;
+}
+.loading-brand img {
+  display: block;
+  width: 96px;
+  height: 48px;
+  margin: auto;
+  object-fit: contain;
+}
+.loading-card-body {
+  padding: 30px 22px;
+}
+.loading-card-body .loading-ring {
+  display: block;
+  margin: 0 auto;
+}
 .shopping-loading h1 {
-  margin: 20px 0 12px;
+  margin: 20px 0 10px;
   font-size: 22px;
+  color: var(--accent-dark);
 }
 .shopping-loading p {
+  margin: 0;
   color: #6b7467;
   font-size: 14px;
+  line-height: 1.7;
 }
 .shopping-loading .error {
+  margin-top: 20px;
   color: #a22525;
+}
+.shopping-loading .primary {
+  margin-top: 20px;
 }
 .loading-ring {
   width: 42px;

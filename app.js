@@ -1510,20 +1510,13 @@
     if (shoppingLoading) return;
     shoppingLoading = true;
     scrollTracker.suspend();
-    app.innerHTML = `<section class="shopping-loading" aria-labelledby="loading-title"><span class="loading-ring" aria-hidden="true"></span><h1 id="loading-title">Loading Sprig…</h1><p id="loading-progress" role="status">Preparing your recommendations…</p><p class="error" id="loading-error" role="alert" hidden></p><button type="button" id="retry-images" class="primary" hidden>Try again</button></section>`;
+    app.innerHTML = `<section class="shopping-loading" aria-labelledby="loading-title"><div class="loading-card"><div class="loading-brand"><img src="image/Logo.png" alt="Sprig" width="96" height="48" fetchpriority="high"></div><div class="loading-card-body"><span class="loading-ring" aria-hidden="true"></span><h1 id="loading-title">Loading Sprig…</h1><p role="status">We’re getting your recommendations ready.<br>Please wait a moment.</p><p class="error" id="loading-error" role="alert" hidden></p><button type="button" id="retry-images" class="primary" hidden>Try again</button></div></div></section>`;
     try {
-      await imageLoader.all(
-        [
-          ...PRODUCTS.map(productImage),
-          "image/Banner.png?v=29",
-          "image/Logo.png",
-        ],
-        (loaded, total) => {
-          const progress = app.querySelector("#loading-progress");
-          if (progress)
-            progress.textContent = `Loading images: ${loaded} / ${total}`;
-        },
-      );
+      await imageLoader.all([
+        ...PRODUCTS.map(productImage),
+        "image/Banner.png?v=29",
+        "image/Logo.png",
+      ]);
       shoppingAssetsReady = true;
       if (firstEntry || !s.taskStart) s.taskStart = Date.now();
       s.page = 4;
