@@ -1220,7 +1220,7 @@
 
   const logo = '<img class="logo" src="image/Logo.png" alt="Sprig">';
   function shell(title, body, button = "Next") {
-    app.innerHTML = `<section class="page">${title ? `<h1>${title}</h1>` : ""}<form>${body}<p class="error" role="alert" id="error"></p>${button ? `<button class="primary">${button === "Enter Sprig" ? "<strong>Enter Sprig</strong>" : esc(button)}</button>` : ""}</form></section>`;
+    app.innerHTML = `<section class="page">${title ? `<h1>${title}</h1>` : ""}<form>${body}<p class="error" role="alert" id="error"></p>${button ? `<button class="primary${button === "Next" ? " next-button" : ""}">${button === "Next" ? 'Next <span aria-hidden="true">→</span>' : button === "Enter Sprig" ? "<strong>Enter Sprig</strong>" : esc(button)}</button>` : ""}</form></section>`;
     const form = app.querySelector("form");
     if (s.pendingFinal) {
       form
@@ -1415,7 +1415,7 @@
       }
       shell(
         "Shopping Task",
-        paragraphs(TASK_SCENARIO) +
+        `<div class="task-instructions">${paragraphs(TASK_SCENARIO)}</div>` +
           `<aside class="task-notes"><h2>Task Info</h2>${TASK_INFO.map((note, i) => `<label class="consent"><input type="checkbox" name="taskInfo${i}" ${s.answers["taskInfo" + i] === true ? "checked" : ""}><span>${taskInfoText(note)}</span></label>`).join("")}</aside>` +
           paragraphs([
             "If you agree to participate, please check all four boxes to confirm that you have read and understood the instructions. Then tap Enter Sprig to begin.",
@@ -1459,7 +1459,7 @@
     } else if (s.page === 12)
       shell(
         "About You",
-        `<fieldset class="question-card demographic-question"><legend>What is your gender? <span class="required">*</span></legend><div class="question-body radio-options">${["Male", "Female", "Nonbinary/Other", "I prefer not to answer"].map((g, i) => `<label class="choice-option"><input type="radio" name="gender" value="${i + 1}" required ${s.answers.gender == i + 1 ? "checked" : ""}>${g}</label>`).join("")}</div></fieldset>` +
+        `<div class="field gender-field"><p class="field-label" id="gender-prompt">What is your gender? <span class="required">*</span></p><div class="radio-options" role="radiogroup" aria-labelledby="gender-prompt">${["Male", "Female", "Nonbinary/Other", "I prefer not to answer"].map((g, i) => `<label class="choice-option"><input type="radio" name="gender" value="${i + 1}" required ${s.answers.gender == i + 1 ? "checked" : ""}>${g}</label>`).join("")}</div></div>` +
           field("age", "What is your age?", "number") +
           field(
             "income",
@@ -1599,7 +1599,7 @@
   function shop() {
     scrollTracker.suspend();
     s.tab = "Home";
-    app.innerHTML = `<header class="top">${logo}<input type="search" aria-label="Search plants" placeholder="Search plants" value="${esc(query)}"><button type="button" id="task-info">Task Info</button></header><div class="search-actions" ${query ? "" : "hidden"}><button type="button" id="close-search">Close</button></div><img class="banner" src="image/Banner.png?v=29" width="2172" height="181" alt="Sprig indoor plants"><section class="shopping-guidance" aria-labelledby="shopping-prompt"><h2 id="shopping-prompt">Which succulents would you like to buy?</h2><p>Tap <strong>Add to Cart</strong> to select as many as you’d like!</p></section><hr class="catalog-divider"><section class="catalog ${s.condition}"><div id="products">${cards()}</div></section><p class="shop-error" id="shop-error" role="alert" hidden></p><nav class="purchase-bar" aria-label="Shopping cart and checkout"><section id="cart-drawer" class="cart-drawer" aria-labelledby="cart-title" ${cartOpen ? "" : "hidden"}><header><h2 id="cart-title">My Cart (${s.selected.length})</h2><button type="button" id="close-cart">Close</button></header><div class="cart-items">${cartContents()}</div></section><button type="button" id="open-cart" aria-controls="cart-drawer" aria-expanded="${cartOpen}" aria-label="Open cart, ${s.selected.length} items, $${(totalCents() / 100).toFixed(2)}">${cartIcon()}<span><strong>$${(totalCents() / 100).toFixed(2)}</strong><small>${s.selected.length} item${s.selected.length === 1 ? "" : "s"}</small></span></button><div class="buy-area"><button class="primary" id="purchase" disabled>Checkout</button></div><p class="checkout-guidance">When you’re ready, tap Checkout to complete your purchase.</p></nav><dialog id="task-dialog" aria-labelledby="task-title" tabindex="-1"><h2 id="task-title">Task Info</h2>${paragraphs([TASK_SCENARIO[TASK_SCENARIO.length - 1].replace("On the next page, please", "Please")])}<ol>${TASK_INFO.slice(
+    app.innerHTML = `<header class="top">${logo}<input type="search" aria-label="Search plants" placeholder="Search plants" value="${esc(query)}"><button type="button" id="task-info">Task Info</button></header><div class="search-actions" ${query ? "" : "hidden"}><button type="button" id="close-search">Close</button></div><img class="banner" src="image/Banner.png?v=29" width="2172" height="181" alt="Sprig indoor plants"><section class="shopping-guidance" aria-labelledby="shopping-prompt"><h2 id="shopping-prompt">Which succulents would you like to buy?</h2><p>Tap <strong>Add to Cart</strong> to select as many as you’d like!</p></section><hr class="catalog-divider"><div class="scroll-cue" aria-hidden="true"><span>Scroll</span><span>↓</span></div><section class="catalog ${s.condition}"><div id="products">${cards()}</div></section><p class="shop-error" id="shop-error" role="alert" hidden></p><nav class="purchase-bar" aria-label="Shopping cart and checkout"><section id="cart-drawer" class="cart-drawer" aria-labelledby="cart-title" ${cartOpen ? "" : "hidden"}><header><h2 id="cart-title">My Cart (${s.selected.length})</h2><button type="button" id="close-cart">Close</button></header><div class="cart-items">${cartContents()}</div></section><button type="button" id="open-cart" aria-controls="cart-drawer" aria-expanded="${cartOpen}" aria-label="Open cart, ${s.selected.length} items, $${(totalCents() / 100).toFixed(2)}">${cartIcon()}<span><strong>$${(totalCents() / 100).toFixed(2)}</strong><small>${s.selected.length} item${s.selected.length === 1 ? "" : "s"}</small></span></button><div class="buy-area"><button class="primary" id="purchase" disabled>Checkout</button></div><p class="checkout-guidance">When you’re ready, tap Checkout to complete your purchase.</p></nav><dialog id="task-dialog" aria-labelledby="task-title" tabindex="-1"><h2 id="task-title">Task Info</h2>${paragraphs([TASK_SCENARIO[TASK_SCENARIO.length - 1].replace("On the next page, please", "Please")])}<ol>${TASK_INFO.slice(
       0,
       3,
     )

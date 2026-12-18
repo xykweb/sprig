@@ -822,3 +822,51 @@ dialog .primary {
     animation: none;
   }
 }
+
+/* Task-page instructions, forward navigation, and a passive shopping scroll hint. */
+.task-instructions {
+  font-weight: 700;
+}
+.page form > .next-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 156px;
+  margin: 28px 0 0 auto;
+}
+.next-button span {
+  font-size: 22px;
+  line-height: 1;
+}
+.field-label {
+  display: block;
+  margin: 0 0 10px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.scroll-cue {
+  position: fixed;
+  right: max(1px, calc((100vw - 480px) / 2 + 1px));
+  top: 52%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 12px;
+  padding: 8px 0;
+  border-radius: 6px;
+  background: #e5ecdf;
+  color: #536d47;
+  pointer-events: none;
+}
+.scroll-cue span:first-child {
+  writing-mode: vertical-rl;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+.scroll-cue span:last-child {
+  font-size: 14px;
+  line-height: 1;
+}
