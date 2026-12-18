@@ -38,3 +38,5 @@
 .confirmation-card .acknowledgement-option,.confirmation-card .acknowledgement-option:has(input:checked){padding:14px 16px;border:1px solid #d9ddd7;border-radius:8px;background:#f4f5f3}.purchase-bar{grid-template-rows:auto 74.6px}#open-cart{padding:0 8px 0 14px;gap:8px}#open-cart span{flex-direction:row;align-items:baseline;gap:7px;white-space:nowrap}.buy-area{padding:8px 10px 8px 0}@media(max-width:380px){#open-cart strong{font-size:18px}#open-cart span{gap:5px}}
 
 .scale-introduction{background:#fff;font-size:16px;line-height:1.6}.scale-introduction p{margin:0}.radio-options .choice-option{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:1px solid #d9ddd7;border-radius:8px;background:#f4f5f3;font-size:14px;line-height:1.6}.radio-options .choice-option input{margin:2px 0 0;flex:0 0 20px;width:20px;height:20px}.radio-options .choice-option:has(input:focus-visible){outline:3px solid #315c42;outline-offset:3px}
+
+.experience-rating legend{font-weight:700}
