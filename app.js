@@ -653,7 +653,7 @@
       config,
       storage,
       storageKey,
-      fetcher = fetch,
+      fetcher = (...args) => globalThis.fetch(...args),
       onStatus = () => {},
     }) {
       this.config = config;
@@ -1220,7 +1220,7 @@
 
   const logo = '<img class="logo" src="image/Logo.png" alt="Sprig">';
   function shell(title, body, button = "Next") {
-    app.innerHTML = `<section class="page">${title ? `<h1>${title}</h1>` : ""}<form>${body}<p class="error" role="alert" id="error"></p>${button ? `<button class="primary${button === "Next" ? " next-button" : ""}">${button === "Next" ? 'Next <span aria-hidden="true">→</span>' : button === "Enter Sprig" ? "<strong>Enter Sprig</strong>" : esc(button)}</button>` : ""}</form></section>`;
+    app.innerHTML = `<section class="page">${title ? `<h1${title === "About Sprig’s Visual Design" ? ' class="visual-design-title"' : ""}>${title}</h1>` : ""}<form>${body}<p class="error" role="alert" id="error"></p>${button ? `<button class="primary${button === "Next" ? " next-button" : ""}">${button === "Next" ? 'Next <span aria-hidden="true">→</span>' : button === "Enter Sprig" ? "<strong>Enter Sprig</strong>" : esc(button)}</button>` : ""}</form></section>`;
     const form = app.querySelector("form");
     if (s.pendingFinal) {
       form

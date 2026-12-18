@@ -405,14 +405,14 @@ textarea {
   height: auto;
 }
 .shopping-guidance {
-  margin: 20px 16px 0;
+  margin: 16px 16px 0;
 }
 .shopping-guidance h2 {
-  margin: 0 0 7px;
+  margin: 0 0 5.6px;
   color: var(--ink);
   font-size: 17px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.08;
   letter-spacing: -0.2px;
   text-align: left;
 }
@@ -420,14 +420,14 @@ textarea {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.28;
 }
 .shopping-guidance p strong {
   color: #40563f;
   font-weight: 600;
 }
 .catalog-divider {
-  margin: 24px 16px;
+  margin: 19.2px 16px;
   border: 0;
   border-top: 1px solid #dce3d7;
 }
@@ -869,4 +869,8 @@ dialog .primary {
 .scroll-cue span:last-child {
   font-size: 14px;
   line-height: 1;
+}
+
+.visual-design-title {
+  font-size: 25px;
 }
