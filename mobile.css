@@ -40,3 +40,6 @@
 .scale-introduction{background:#fff;font-size:16px;line-height:1.6}.scale-introduction p{margin:0}.radio-options .choice-option{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:1px solid #d9ddd7;border-radius:8px;background:#f4f5f3;font-size:14px;line-height:1.6}.radio-options .choice-option input{margin:2px 0 0;flex:0 0 20px;width:20px;height:20px}.radio-options .choice-option:has(input:focus-visible){outline:3px solid #315c42;outline-offset:3px}
 
 .experience-rating legend{font-weight:700}
+
+/* Survey headers without brandmarks; compact checkout with a bottom hint. */
+.shopping-guidance h2{font-size:17px}.purchase-bar{grid-template-rows:64.8px auto}.purchase-bar .checkout-guidance{padding:0 12px 7px}.buy-area{padding:6px 10px 6px 0}.scale-introduction p{font-weight:700}
