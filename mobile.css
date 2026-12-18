@@ -29,3 +29,4 @@
 
 /* Compact shop header and a quiet catalog introduction. */
 .top{height:54.4px;padding:0 18px;gap:10px}.top .logo{width:52.8px;height:38.4px}.top input{flex:1;max-width:none}.shopping-guidance{margin:20px 16px 0;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}.shopping-guidance h2{margin:0 0 7px;text-align:left;font-size:18px;line-height:1.35;letter-spacing:-.2px;font-weight:600;color:#24372a}.shopping-guidance p{margin:0;font-size:13px;line-height:1.6;color:#687263}.shopping-guidance p strong{font-weight:600;color:#40563f}.catalog-divider{border-top-color:#dce3d7}
+.top input,.top #task-info{height:28.8px;min-height:28.8px;box-sizing:border-box}.top #task-info{padding:0 10px;line-height:26.8px}.top input{padding:4px 12px}
