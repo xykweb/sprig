@@ -367,13 +367,13 @@
   const QUESTIONS = [
     {
       id: "Q2",
-      text: "I felt like exploring the different products available.",
+      text: "I felt like exploring the different succulents available.",
       low: "Strongly disagree",
       high: "Strongly agree",
     },
     {
       id: "Q3",
-      text: "I wanted to browse through the available options.",
+      text: "I wanted to browse through the available succulents.",
       low: "Strongly disagree",
       high: "Strongly agree",
     },
@@ -499,7 +499,7 @@
   const SPRIG_SUPABASE = Object.freeze({
     Url: "https://adcxdvclrhjcegrqhcos.supabase.co",
     PublishableKey: "sb_publishable_6fh6aGfXFgRdr0IxIay5CQ_aCUy2CXA",
-    InstrumentVersion: "Sprig_20261218_v7",
+    InstrumentVersion: "Sprig_20261220_v8",
     TimeoutMilliseconds: 12000,
   });
 
@@ -516,14 +516,14 @@
     Q7: "PerceivedChoiceDifficultyItem3",
     unselected_thoughts_v4: "ComparisonEngagementItem1",
     unselected_comparison_v4: "ComparisonEngagementItem2",
-    fullness_1: "PreferenceForFullnessItem1",
-    fullness_2: "PreferenceForFullnessItem2",
-    fullness_3: "PreferenceForFullnessItem3",
-    possessions_1: "DesireForPossessionsItem1",
-    possessions_2: "DesireForPossessionsItem2",
-    possessions_3: "DesireForPossessionsItem3",
-    possessions_4: "DesireForPossessionsItem4",
-    possessions_5: "DesireForPossessionsItem5",
+    fullness_1: "DesireForFullnessItem1",
+    fullness_2: "DesireForFullnessItem2",
+    fullness_3: "DesireForFullnessItem3",
+    possessions_1: "DesireForAbundanceItem1",
+    possessions_2: "DesireForAbundanceItem2",
+    possessions_3: "DesireForAbundanceItem3",
+    possessions_4: "DesireForAbundanceItem4",
+    possessions_5: "DesireForAbundanceItem5",
     visual_crowding_v2: "PerceivedVisualCrowding",
     visual_pleasing_v2: "PerceivedVisualAesthetics",
     visual_blurry_v2: "PerceivedVisualBlur",
@@ -577,7 +577,8 @@
       ParticipantId: state.link.ParticipantId || null,
       AssignmentId: state.link.AssignmentId || null,
       ProjectId: state.link.ProjectId || null,
-      InstrumentVersion: SPRIG_SUPABASE.InstrumentVersion,
+      InstrumentVersion:
+        state.instrumentVersion || SPRIG_SUPABASE.InstrumentVersion,
       Condition: state.condition === "compact" ? "Compact" : "Spacious",
       Finished: Boolean(state.completedAt),
       Progress: state.completedAt
@@ -1143,6 +1144,7 @@
     }
     return {
       responseId: crypto.randomUUID(),
+      instrumentVersion: SPRIG_SUPABASE.InstrumentVersion,
       revision: 0,
       link,
       metadata: captureMetadata(),
@@ -1168,6 +1170,8 @@
   } catch {
     s = fresh();
   }
+  // Retain the instrument version for drafts already in progress.
+  if (!s.instrumentVersion) s.instrumentVersion = "Sprig_20261218_v7";
   function localSave() {
     sessionStorage.setItem(KEY, JSON.stringify(s));
   }
