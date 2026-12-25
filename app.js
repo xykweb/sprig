@@ -552,8 +552,8 @@
         "Invalid source parameter. Please use the study link provided to you.",
       );
     return {
-      Source: raw === "connect" ? "Connect" : "Preview",
-      ParticipantId: params.get("participantId") || "",
+      Source: (params.get("participantId") || "").trim() || raw === "connect" ? "Connect" : "Preview",
+      ParticipantId: (params.get("participantId") || "").trim(),
       AssignmentId: params.get("assignmentId") || "",
       ProjectId: params.get("projectId") || "",
     };
@@ -1103,6 +1103,21 @@
     throw error;
   }
   const KEY = "sprig-v7:" + JSON.stringify(link);
+  // Preserve in-progress answers and their owner when upgrading a formerly misclassified link.
+  if (link.Source === "Connect" && link.ParticipantId && !sessionStorage.getItem(KEY)) {
+    const formerKey = "sprig-v7:" + JSON.stringify({ ...link, Source: "Preview" });
+    const previous = sessionStorage.getItem(formerKey);
+    if (previous) {
+      const draft = JSON.parse(previous);
+      draft.link = link;
+      draft.source = "Connect";
+      if (draft.pendingFinal) draft.pendingFinal.Record.Source = "Connect";
+      sessionStorage.setItem(KEY, JSON.stringify(draft));
+      const identity = sessionStorage.getItem(formerKey + ":auth");
+      if (identity) sessionStorage.setItem(KEY + ":auth", identity);
+    }
+  }
+
   let cloud;
   function captureMetadata() {
     return {
