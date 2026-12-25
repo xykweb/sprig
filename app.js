@@ -551,11 +551,16 @@
       throw Error(
         "Invalid source parameter. Please use the study link provided to you.",
       );
+    const keys = ["participantId", "assignmentId", "projectId"];
+    const formal = raw === "connect" || keys.some(key => params.has(key));
+    const ids = keys.map(key => (params.get(key) || "").trim());
+    if (formal && keys.some((key,i) => params.getAll(key).length !== 1 ||
+        !ids[i] || /^(x{3,}|null|undefined|\[.*\]|\{.*\})$/i.test(ids[i]))) {
+      throw Error("This study link is incomplete. Please reopen the original link from Connect.");
+    }
     return {
-      Source: (params.get("participantId") || "").trim() || raw === "connect" ? "Connect" : "Preview",
-      ParticipantId: (params.get("participantId") || "").trim(),
-      AssignmentId: params.get("assignmentId") || "",
-      ProjectId: params.get("projectId") || "",
+      Source: formal ? "Connect" : "Preview",
+      ParticipantId: ids[0], AssignmentId: ids[1], ProjectId: ids[2],
     };
   }
   function sprigNumber(value) {
@@ -615,7 +620,7 @@
       row[name] = sprigNumber(a[id]);
     Object.assign(row, {
       Gender: sprigNumber(a.gender),
-      Age: sprigNumber(a.age),
+      Age: Number.isInteger(+a.age) && +a.age >= 18 && +a.age <= 100 ? +a.age : null,
       MonthlyIncome: sprigNumber(a.income),
       Feedback: a.feedback || "",
     });
@@ -780,7 +785,7 @@
       if (
         ack?.ResponseId !== job.Record.ResponseId ||
         ack.Revision !== job.Revision ||
-        Boolean(ack.Finished) !== job.Record.Finished ||
+        ack.Finished !== job.Record.Finished ||
         (job.Record.Finished && ack.CompletionCode !== "A992F91650")
       )
         throw Error(
@@ -814,7 +819,7 @@
     }
     async flush(job) {
       clearTimeout(this.timer);
-      this.pending = structuredClone(job);
+      this.pending = null;
       // An older in-flight request may fail; the explicit submission still gets a bounded retry.
       if (this.running) {
         try {
@@ -832,7 +837,7 @@
         try {
           return await this.drain();
         } catch (error) {
-          if (error.status && error.status < 500 && error.status !== 429)
+          if (error.status && error.status < 500 && error.status !== 408)
             throw error;
           if (attempt === 2) throw error;
           await new Promise((resolve) =>
@@ -905,19 +910,24 @@
       if (!this.eligible() || event.touches.length !== 1) return;
       if (
         event.target.closest(
-          "nav, dialog, .top, .search-actions, button, input, textarea, select, .cart-drawer",
+          "nav, dialog, .top, .search-actions, input, textarea, select, .cart-drawer",
         )
       )
         return;
       const touch = event.touches[0];
-      const { y, max } = this.position();
+      const { y } = this.position();
       this.gesture = {
         id: touch.identifier,
         startY: touch.clientY,
         lastY: touch.clientY,
         startScroll: y,
-        max,
+        width: this.root().clientWidth,
+        height: this.root().scrollHeight,
       };
+    }
+    // Mobile address bars can change viewport height mid-swipe.
+    sameLayout(g) {
+      return this.root().clientWidth === g.width && this.root().scrollHeight === g.height;
     }
     move(event) {
       if (!this.gesture) return;
@@ -943,11 +953,11 @@
         return;
       }
       gesture.lastY = touch.clientY;
-      const { y, max } = this.position();
+      const { y } = this.position();
       const fingerDelta = gesture.startY - gesture.lastY;
       const scrollDelta = y - gesture.startScroll;
       if (
-        max === gesture.max &&
+        this.sameLayout(gesture) &&
         Math.abs(fingerDelta) >= SprigScrollTracker.MIN_GESTURE_PX &&
         Math.abs(scrollDelta) > 0.5 &&
         Math.sign(fingerDelta) === Math.sign(scrollDelta)
@@ -974,10 +984,10 @@
         this.pause();
         return;
       }
-      const { y, max } = this.position();
+      const { y } = this.position();
       if (this.gesture) {
         const g = this.gesture;
-        if (max !== g.max) {
+        if (!this.sameLayout(g)) {
           this.pause();
           return;
         }
@@ -1021,7 +1031,9 @@
         passive: true,
       });
       window.addEventListener("scroll", () => this.scroll(), { passive: true });
-      window.addEventListener("resize", () => this.pause(), { passive: true });
+      window.addEventListener("resize", () => {
+        if (!this.gesture || !this.sameLayout(this.gesture)) this.pause();
+      }, { passive: true });
       window.addEventListener("pagehide", () => this.flush());
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
@@ -1098,9 +1110,17 @@
   let link;
   try {
     link = sprigLinkContext(location.search);
+    try {
+      sessionStorage.setItem("sprig:check", "1");
+      sessionStorage.removeItem("sprig:check");
+    } catch {
+      throw Error("Please enable site storage and reopen this survey in your browser.");
+    }
+    if (!crypto.randomUUID || !window.structuredClone || !window.HTMLDialogElement)
+      throw Error("Please reopen this survey in an up-to-date browser.");
   } catch (error) {
     app.textContent = error.message;
-    throw error;
+    return;
   }
   const KEY = "sprig-v7:" + JSON.stringify(link);
   // Preserve in-progress answers and their owner when upgrading a formerly misclassified link.
@@ -1279,7 +1299,30 @@
               "Please enter your Connect ID.";
             return;
           }
-          s.answers.connectId = s.answers.connectId.trim();
+          s.answers.connectId = link.ParticipantId || s.answers.connectId.trim();
+          // Verify a real draft before exposing participants to the timed task.
+          busy = true;
+          const button = form.querySelector("button.primary");
+          const input = form.querySelector("#connectId");
+          input.readOnly = true;
+          button.disabled = true;
+          button.textContent = "Connecting…";
+          const first = cloudJob();
+          first.Record = sprigRecord({...s, page: 1}, PRODUCTS);
+          localSave();
+          try {
+            await cloud.flush(first);
+          } catch (error) {
+            cloud.pending = null;
+            busy = false;
+            input.readOnly = !!link.ParticipantId;
+            button.disabled = false;
+            button.textContent = "Retry →";
+            app.querySelector("#error").textContent =
+              "We could not start your study session. Please check your connection and retry. If this continues, contact the researcher. " + (error.status || "");
+            console.error("Study start failed",error.message);
+            return;
+          }
         }
         if (s.page === 1 && !s.introExpanded) {
           s.introExpanded = true;
@@ -1310,6 +1353,13 @@
           }
           s.instructionsConfirmedAt = new Date().toISOString();
         }
+        if (s.page === 12 && !s.pendingFinal) {
+          const age = Number(s.answers.age);
+          if (!Number.isInteger(age) || age < 18 || age > 100) {
+            app.querySelector("#error").textContent = "Please enter a whole-number age between 18 and 100.";
+            return;
+          }
+        }
         if (s.page === 12) {
           busy = true;
           const button = form.querySelector("button.primary");
@@ -1324,7 +1374,7 @@
             button.disabled = false;
             button.textContent = "Retry submission";
             app.querySelector("#error").textContent =
-              "We could not confirm that your answers were saved. They remain on this device. Check your connection and tap Retry submission.";
+              "We could not confirm that your answers were saved. Keep this tab open. Check your connection and tap Retry submission.";
             app.querySelector("#error").textContent +=
               " Reason: " + error.message;
             window.sprigLastSaveError = {
@@ -1355,7 +1405,7 @@
     };
   }
   function field(name, label, type = "text", required = true) {
-    return `<div class="field"><label for="${name}">${emphasize(label)}${required ? ' <span class="required">*</span>' : ""}</label>${type === "textarea" ? `<textarea id="${name}" name="${name}" ${required ? "required" : ""} maxlength="5000">${esc(s.answers[name])}</textarea>` : `<input id="${name}" name="${name}" type="${type}" ${type === "number" ? 'min="0" step="1"' : ""} ${required ? "required" : ""} value="${esc(s.answers[name])}">`}</div>`;
+    return `<div class="field"><label for="${name}">${emphasize(label)}${required ? ' <span class="required">*</span>' : ""}</label>${type === "textarea" ? `<textarea id="${name}" name="${name}" ${required ? "required" : ""} maxlength="5000">${esc(s.answers[name])}</textarea>` : `<input id="${name}" name="${name}" type="${type}" ${name === "connectId" && link.ParticipantId ? "readonly" : ""} ${type === "number" ? (name === "age" ? 'min="18" max="100" step="1"' : 'min="0" step="1"') : ""} ${required ? "required" : ""} value="${esc(s.answers[name])}">`}</div>`;
   }
   const emphasize = (t) =>
     esc(t).replace(
@@ -1381,7 +1431,7 @@
         paragraphs([
           "Thank you for participating in this survey!",
           "The survey takes about 4 minutes to complete. Please complete it using your mobile device. Careless answers will mislead our research, so please read all the directions and questions carefully before you provide your answers. Please do NOT work on other things during the study.",
-          "If you are ready, enter your Connect ID below and tap Next to start.",
+          link.ParticipantId ? "Your Connect ID has been filled in automatically. If you are ready, tap Next to start." : "If you are ready, enter your Connect ID below and tap Next to start.",
         ]) + field("connectId", "Your Connect ID:"),
       );
     else if (s.page === 1) {
@@ -1720,7 +1770,7 @@
       scrollTracker.finish();
       s.purchaseTotal = totalCents() / 100;
       s.purchasedAt = new Date().toISOString();
-      s.shoppingDurationSeconds = (Date.now() - s.taskStart) / 1000;
+      s.shoppingDurationSeconds = (Date.parse(s.purchasedAt) - s.taskStart) / 1000;
       s.page = 5;
       save();
       render();
@@ -1780,10 +1830,10 @@
     storageKey: KEY + ":auth",
   });
   window.addEventListener("online", () => {
-    if (!s.pendingFinal && !s.finalAck) cloud.drain().catch(() => {});
+    if (s.page > 0 && !s.pendingFinal && !s.finalAck) cloud.drain().catch(() => {});
   });
   setInterval(() => {
-    if (!s.pendingFinal && !s.finalAck && cloud.pending)
+    if (s.page > 0 && !s.pendingFinal && !s.finalAck && cloud.pending)
       cloud.drain().catch(() => {});
   }, 10000);
   save();
