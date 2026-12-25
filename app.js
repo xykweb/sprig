@@ -17,26 +17,26 @@
     {
       sku: "SPR-C002",
       image: "2.png",
-      name: "Christmas Cactus",
+      name: "Pink Bloom Cactus",
       category: "Succulents & Cacti",
       description:
         "Arching green segments and vivid pink blooms make a cheerful display above a soft blush pedestal planter. Set it where the stems can fan out.",
       planter: "Blush pedestal planter",
       price: "3.99",
       currency: "USD",
-      alt: "Christmas Cactus in a blush pedestal planter",
+      alt: "Pink Bloom Cactus in a blush pedestal planter",
     },
     {
       sku: "SPR-C003",
       image: "3.png",
-      name: "Easter Lily Cactus",
+      name: "Trumpet Bloom Cactus",
       category: "Succulents & Cacti",
       description:
         "A pale pink trumpet bloom rises above a dark green, ribbed globe. The ivory pedestal lifts the whole arrangement and gives it an airy silhouette.",
       planter: "Ivory pedestal planter",
       price: "3.69",
       currency: "USD",
-      alt: "Easter Lily Cactus in a ivory pedestal planter",
+      alt: "Trumpet Bloom Cactus in an ivory pedestal planter",
     },
     {
       sku: "SPR-C004",
@@ -293,14 +293,14 @@
     {
       sku: "SPR-C025",
       image: "25.png",
-      name: "Easter Cactus",
+      name: "Rose Bloom Cactus",
       category: "Succulents & Cacti",
       description:
         "Bright pink star-shaped blooms sit among arching, segmented green stems. The glossy mauve pot ties the colors together with a soft finish.",
       planter: "Mauve glazed round pot",
       price: "3.89",
       currency: "USD",
-      alt: "Easter Cactus in a mauve glazed round pot",
+      alt: "Rose Bloom Cactus in a mauve glazed round pot",
     },
     {
       sku: "SPR-C026",
